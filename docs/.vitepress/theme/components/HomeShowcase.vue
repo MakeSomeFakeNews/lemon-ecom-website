@@ -6,9 +6,18 @@ const REPO = 'https://github.com/MakeSomeFakeNews/lemon-ecom'
 
 const STATS = [
   { value: '11', label: '个电商平台连接器' },
-  { value: '150+', label: '功能页面' },
   { value: '3 + 3', label: '海外仓 / 物流商对接' },
-  { value: '100%', label: '源码开放，GPL-3.0' }
+  { value: '19 × 12', label: '自动化触发事件 × 动作' },
+  { value: '0 元', label: '不限店铺、账号与订单量' }
+]
+
+const PAINS = [
+  ['店铺开了十几个，每天在各平台后台来回切换？', '11 个平台统一授权、自动拉单、回传发货和库存；审单规则自动分仓、选物流、打标签、挂起风险订单，批量打单、扫描发货'],
+  ['流水在涨，却不知道到底赚没赚钱？', '结算报告回写真实佣金和配送费，仓储费、广告费、头程、VAT 分摊到订单和 SKU；订单口径与结算口径两套利润报表'],
+  ['FBA 一断货排名就掉，一压货仓储费就涨？', '按加权日均销量与在途库存算补货建议；FBA 库存健康展示超龄、冗余库存和预估仓储费，头程到货自动入平台仓'],
+  ['广告越投越多，ACoS 一直降不下来？', 'Amazon Ads 按活动、搜索词、SKU 拆到 TACOS；广告规则自动调竞价、预算、否词，分时策略按时段调价'],
+  ['月底对账要一周，回款和应收对不上？', '订单出库即生成成本和应收，结算生成收款单核销应收，PingPong、连连、Payoneer 到账流水自动匹配并处理汇兑差额'],
+  ['重复工作太多，人一直盯着后台？', '自动化规则中心内置差评建工单、断货生成采购计划、亏损订单挂起、ACOS 过高暂停活动等模板；AI 运营日报每天推送']
 ]
 
 const MODULES = [
@@ -73,9 +82,9 @@ const MODULES = [
     points: ['平台店铺按连接器声明动态生成授权表单，OAuth 平台一键跳转授权，授权信息加密保存且只写不读', '拉取订单、回传发货、回传库存、同步在线商品、令牌维护都有定时任务与同步日志', '渠道接入页按平台列出各店铺的授权状态、各能力最近一次结果与 24 小时失败次数', '店铺授权：运营只看到自己负责和被授权的店铺']
   },
   {
-    key: 'ai', name: 'AI', image: 'ai', link: '/manual/ai/',
+    key: 'ai', name: 'AI 与自动化', image: 'ai', link: '/manual/ai/',
     title: '接入国产大模型的智能助手',
-    points: ['AI 问数：「上个月哪个店铺利润最高」「哪些 SKU 需要紧急补货」，在提问人的权限范围内查询回答', '买家消息、评价回复的 AI 草拟与翻译', '智能录入、数据整理、按周 / 月生成经营报告', '支持 DeepSeek、通义千问、智谱 GLM、Kimi、豆包等 OpenAI 兼容服务，按租户配置与限额']
+    points: ['AI 问数：「上个月哪个店铺利润最高」「哪些 SKU 需要紧急补货」，内置利润下滑归因、广告、退货差评、断货风险等电商数据工具，在提问人的权限范围内回答', 'AI 运营日报每天自动生成，推送到钉钉、企业微信、飞书；AI 写 Listing 并检查违禁词，买家消息与评价回复的草拟与翻译', '自动化规则中心：19 种触发事件 + 条件 + 12 种动作（通知、Webhook、挂起订单、改价、生成采购计划或工单、暂停广告等），试运行、执行日志与规则模板', '支持 DeepSeek、通义千问、智谱 GLM、Kimi、豆包等 OpenAI 兼容服务，按租户配置与限额']
   },
   {
     key: 'workflow', name: '审批流', image: 'workflow', link: '/manual/workflow/',
@@ -111,7 +120,7 @@ const ADVANTAGES = [
 ]
 
 const AUDIENCE = [
-  ['跨境电商卖家', '多平台多站点店铺、订单与发货、FBA / 海外仓与头程、结算与利润、广告、补货与 1688 采购，一套闭环'],
+  ['跨境电商卖家', '一台服务器部署，免费管理全部店铺，省下每月的 ERP 订阅费；多平台多站点店铺、订单与发货、FBA / 海外仓与头程、结算与利润、广告、补货与 1688 采购，一套闭环'],
   ['国内电商卖家', '店铺与订单、SKU 映射、仓库发货、退货退款、结算与利润，按「国内电商卖家」模板只开通需要的功能'],
   ['软件服务商', '可二次开发的电商 ERP 底座，按 GPL-3.0 开源交付，或用多租户做成 SaaS 服务'],
   ['开发者、学生', '完整的企业级 Java 项目：多模块架构、第三方平台 OAuth 与签名、连接器 SPI、工作流、AI 集成、Docker 部署']
@@ -141,7 +150,18 @@ const img = (name: string) => withBase(`/images/home/${name}.jpg`)
     </section>
 
     <section class="block">
-      <h2>核心卖点</h2>
+      <h2>卖家的难题，我们这样解决</h2>
+      <p class="sub">从订单、利润、库存、广告到财务对账，把每天最耗时的事交给系统</p>
+      <div class="pain">
+        <div v-for="p in PAINS" :key="p[0]" class="pain-item">
+          <h4>{{ p[0] }}</h4>
+          <p>{{ p[1] }}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2>为什么选择柠檬跨境ERP</h2>
       <p class="sub">不是在进销存上贴一层「电商订单」，而是按跨境卖家的实际流程设计，每一步都和库存、成本、财务联动</p>
       <div class="adv">
         <div v-for="(a, i) in ADVANTAGES" :key="a[0]" class="adv-item">
@@ -308,6 +328,10 @@ const img = (name: string) => withBase(`/images/home/${name}.jpg`)
 .adv-item .no { display: block; font-size: 22px; font-weight: 700; line-height: 1; margin-bottom: 12px; background: linear-gradient(120deg, #f59f00, #40c057); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .adv-item h4 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
 .adv-item p, .aud-item p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--vp-c-text-2); }
+.pain { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.pain-item { padding: 20px 20px 22px; border-radius: 14px; background: var(--vp-c-bg-soft); border-left: 3px solid #f59f00; }
+.pain-item h4 { font-size: 16px; font-weight: 600; margin-bottom: 10px; line-height: 1.5; }
+.pain-item p { margin: 0; font-size: 13px; line-height: 1.7; color: var(--vp-c-text-2); }
 .aud { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 .aud-item { padding: 20px 18px; border-radius: 14px; border: 1px solid var(--vp-c-divider); border-top: 3px solid var(--vp-c-brand-1); }
 .aud-item h4 { font-size: 16px; font-weight: 600; margin-bottom: 8px; }
@@ -336,11 +360,11 @@ const img = (name: string) => withBase(`/images/home/${name}.jpg`)
 
 @media (max-width: 960px) {
   .module { grid-template-columns: 1fr; padding: 20px; }
-  .stats, .steps, .oss, .contact, .adv, .aud, .plat { grid-template-columns: repeat(2, 1fr); }
+  .stats, .steps, .oss, .contact, .adv, .aud, .plat, .pain { grid-template-columns: repeat(2, 1fr); }
   .plat-item:first-child { grid-column: span 2; }
 }
 @media (max-width: 640px) {
-  .stats, .steps, .oss, .contact, .adv, .aud, .plat { grid-template-columns: 1fr; }
+  .stats, .steps, .oss, .contact, .adv, .aud, .plat, .pain { grid-template-columns: 1fr; }
   .plat-item:first-child { grid-column: auto; }
   .block h2 { font-size: 24px; }
 }
