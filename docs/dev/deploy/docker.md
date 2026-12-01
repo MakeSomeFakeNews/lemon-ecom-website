@@ -62,6 +62,22 @@ LEMON_ECOM_DEMO_DATA=true
 ./docker/build.sh --platform linux/amd64                   # 在 Apple 芯片上构建给 x86 服务器的镜像
 ```
 
+## 数据库初始化失败
+
+MySQL 容器只在数据卷为空（第一次启动）时执行 `sql/init.sql`。如果启动后很多页面提示「系统繁忙，请稍后重试」，先检查初始化是否中断：
+
+```bash
+docker compose logs mysql | grep ERROR
+```
+
+出现 `ERROR 1406 (22001) ... Data too long for column` 说明使用的是 2026-12-01 之前的 `init.sql`：镜像里的 mysql 客户端按 latin1 读取脚本，中文被存成乱码，较长的中文字段超长，脚本中断，后面的表都没有建。更新代码后删除数据卷重新初始化（会清空数据库）：
+
+```bash
+git pull
+docker compose down -v
+docker compose up -d --build
+```
+
 ## 常用命令
 
 ```bash
