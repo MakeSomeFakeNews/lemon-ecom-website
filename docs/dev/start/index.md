@@ -70,3 +70,7 @@ flowchart TB
 | [部署运维](/dev/deploy/) | Docker 部署、环境变量与回调地址、生产部署、升级与发版 |
 
 更完整的设计细节（每张表、每个接口、每个已知限制）写在主项目的 [docs/development.md](https://github.com/MakeSomeFakeNews/lemon-ecom/blob/main/docs/development.md)，本开发文档是它的整理版。
+
+## 微信交流群
+
+<WeChatGroup />
