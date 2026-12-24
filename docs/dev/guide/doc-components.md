@@ -9,6 +9,7 @@ order: 7
 | 场景 | 组件 | 说明 |
 | --- | --- | --- |
 | 接入审批 | `framework/workflow/ApprovalFlow`、`ApprovalSupport` | 声明 `ApprovalFlow` 常量（流程标识 + 业务标识前缀，上线后不能修改），提交用 `approvalSupport.submit(flow, id, 变量, 直接生效, 改为审批中, 记录实例 ID)`（流程未发布时直接生效）；撤回用 `cancelIfRunning`；结果在 `@EventListener` 中 `FLOW.onFinished(e, (id, approved) -> ...)` |
+| 订单、包裹的写入 | `EcomTx`、`EcomOrderService.lock` | 先锁订单再锁包裹，读已提交隔离级别（默认的可重复读在等到锁之后仍读旧快照） |
 | 状态流转 | `framework/data/StatusTransitions` | 按原状态条件更新：`change`（失败提示刷新）、`tryChange`、`changeFromAny` |
 | 按数据权限读取 | `framework/security/datascope/DataScopes` | `load(rule, loader)`、`require(...)`，看不到的数据视为不存在；电商数据按店铺用 `EcomStoreScope.require` |
 | 明细行整体替换 | `framework/data/DetailLines` | 先删后用 XML 多值 INSERT 插入 |

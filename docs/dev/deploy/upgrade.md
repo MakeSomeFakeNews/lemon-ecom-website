@@ -6,26 +6,134 @@ order: 4
 
 ## 升级步骤
 
-1. **备份**数据库、上传文件和附件目录。
-2. 阅读 Release 说明，确认是否有数据库变更和需要调整的配置。
-3. 执行数据库升级脚本（如果有），再替换后端 jar / 镜像和前端静态文件。
-4. 重启后端；Flowable 的 `ACT_*` 表由引擎自动升级。
-5. 清理浏览器缓存后登录，检查定时任务、店铺授权状态（渠道接入页面）是否正常。
+1. **备份**数据库、上传文件和附件目录。升级会修改表结构，MySQL 的表结构变更不能回滚。
+2. 阅读 Release 说明和下面的 [本次升级需要处理的事项](#本次升级需要处理的事项)。
+3. 替换后端 jar / 镜像和前端静态文件，重启后端。启动时**自动升级数据库**，不需要手工执行脚本；Flowable 的 `ACT_*` 表由引擎自动升级。
+4. 查看启动日志，确认升级脚本都已执行、后端正常启动。
+5. 清理浏览器缓存后重新登录，检查新菜单、定时任务和店铺授权状态（渠道接入页面）。
+
+::: danger 不要对已有的库重新执行 init.sql
+`sql/init.sql` 会删除并重建全部表，只用于新建的库。
+:::
 
 Docker 部署：
 
 ```bash
 cd docker
-# 修改 .env 中的 IMAGE_TAG 为新版本，或拉取新的部署包
+# 备份数据库
+docker compose exec -T mysql sh -c 'exec mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" lemon_ecom' > backup.sql
+
+# 使用发布的镜像：把 .env 中的 IMAGE_TAG 改为新版本
 docker compose pull && docker compose up -d
+
+# 从源码构建
+git pull && docker compose up -d --build
+
+docker compose logs -f backend       # 查看升级日志
 ```
 
-## 数据库变更
+新版本可能增加环境变量，升级时对照新的 `docker-compose.yml` 和 `.env.example` 更新自己的文件。
 
-- `sql/init.sql` 是唯一的建表与初始数据脚本，**只用于新库**（会删除并重建全部表），不要在已有库上执行。
-- 已有库的增量变更以升级脚本的形式随版本发布（目录 `sql/upgrade/<日期>_<名称>.sql`），脚本用 `NOT EXISTS`、`information_schema` 判断等方式保证可重复执行，不依赖自增 ID；业务字典数据给平台租户和已有租户各写一份。
-- 编写升级脚本后，用「旧版本 init.sql + 升级脚本」与「新版本 init.sql」分别建库，比对表结构和初始数据。
-- 直接改库后清理 Redis 中的 `login:perms:*`（权限）、`dict:*`（字典）缓存，不要 `FLUSHALL`。
+## 数据库自动升级
+
+后端启动时，`framework/upgrade/SchemaUpgrader` 在其他组件访问数据库之前执行升级：
+
+- 脚本在 `lemon-admin/src/main/resources/db/upgrade/*.sql`，随 jar 一起打包，按文件名顺序执行。
+- 执行过的脚本记录在表 `sys_schema_upgrade`（`script` 文件名、`execute_time`），不会重复执行。新建的库由 `init.sql` 建成最新结构并登记了全部脚本。
+- 没有 `sys_schema_upgrade` 表的旧库会自动建表，从第一个脚本开始执行。
+- 数据库还没有初始化（没有 `sys_user` 表）时跳过升级，需要先执行 `sql/init.sql`。
+- **多个实例**同时启动时用 MySQL 命名锁排队，只有一个实例执行，其他实例等它完成后继续启动，最多等 5 分钟，超时则启动失败，重新启动即可。
+- 某个脚本失败时**后端不会启动**，日志中有脚本名称、出错的语句和原因。处理后重新启动，会从失败的脚本重新执行；已存在的表、列、索引自动跳过。
+
+```sql
+SELECT * FROM sys_schema_upgrade ORDER BY script;   -- 查看已执行的脚本
+```
+
+### 手工执行
+
+数据库账号需要建表、改表权限。没有这些权限时设置 `LEMON_UPGRADE_ENABLED=false` 关闭自动升级，由管理员在启动新版本之前按文件名顺序执行没有执行过的脚本，并逐个登记：
+
+```sql
+INSERT INTO sys_schema_upgrade (script, execute_time) VALUES ('20261224_01_order_sync.sql', NOW());
+```
+
+关闭后系统不检查脚本是否已执行，漏执行会在使用到新表、新列时报错。
+
+## 本次升级需要处理的事项
+
+### 必须检查
+
+| 事项 | 说明 |
+| --- | --- |
+| 速卖通店铺 | 旧网关已下线，改为网页授权。在开放平台登记回调地址，原令牌过期后在店铺上重新「授权」 |
+| 万邑通账号 | 补填 Client ID、Client Secret 和应用 Code，重新拉取物流产品并设置默认产品 |
+| 虾皮多规格商品 | 规格没有填 SKU 的商品，以前全部规格用同一个 SKU，现在按「商品 ID:规格 ID」区分，要重新映射本地物料 |
+| 虾皮、TikTok Shop 平台物流 | 店铺授权中填写发货方式，或先在卖家后台安排发货，否则回传发货会报错（以前会显示成功） |
+| 沃尔玛非美国站店铺 | 不再支持，会直接提示。加拿大、墨西哥、智利使用另一套接口 |
+| Temu 店铺 | 以前同步的金额字段和单位有误，升级前的订单金额要与平台核对 |
+
+### 行为变化
+
+| 事项 | 说明 |
+| --- | --- |
+| 订单同步 | 单张订单写入失败不再影响其他订单，失败的自动重试；订单多时分几次拉完。未处理的订单会按平台更新件数、金额、配送方式并补充收件信息 |
+| 买家申请取消、平台修改订单 | 未发货的订单自动挂起或更新，已生成包裹的提示人工处理 |
+| 回传库存 | 可售数会扣除未发货的包裹和待处理的订单，并合计共用同一仓库的全部店铺，回传的数量可能比以前少 |
+| 头程成本 | 平台配送订单按先进先出的货件批次取头程成本，不再统一取最近一次货件；头程费用可按数量、重量、体积、货值分摊 |
+| 补货建议 | 多个在线商品共用平台仓时按销量分摊库存，建议补货量可能比以前多 |
+| 平台结算 | 预留金默认记其他应收款、代收代缴税默认记其他应付款，不再进销售费用；在「凭证科目设置 → 电商平台费用」中单独设置过的不受影响。同一订单分几期结算时费用累计 |
+| 统计归日 | 利润、销量统计按店铺时区归日。已有订单沿用原来的日期，**修改店铺时区后**按新时区重算 |
+| 店铺权限 | 对修改、删除同样生效，没有授权的店铺数据不能再通过编号操作 |
+
+### 可选设置
+
+| 设置 | 说明 |
+| --- | --- |
+| 平台配送订单自动出库 | 已有店铺默认关闭，在店铺上开启后每 30 分钟处理一次。开启前先确认平台仓库存准确 |
+| `LEMON_CREDENTIAL_KEY` | 平台授权的加密密钥，建议单独设置。设置后已保存的授权仍能使用，见 [更换授权密钥](./env#更换授权密钥) |
+| `LEMON_JOB_POOL_SIZE` | 定时任务同时执行的任务数，默认 6，店铺多时可以调大 |
+| FBA 报告每日同步 | 从未执行过的会自动启用，只处理有授权的亚马逊店铺，不需要时在「定时任务」中停用 |
+
+新增的定时任务及默认时间见 [同步与定时任务](/dev/architecture/sync#电商定时任务)。
+
+### 不会自动修正的历史数据
+
+- 已经出库的订单中，因为同步问题金额为 0 或金额有误的；
+- 已经计入销售费用的预留金、代收代缴税凭证；
+- 已出库订单的头程成本。
+
+## 编写升级脚本
+
+表结构、菜单、字典、初始数据的变更要写两处：
+
+1. **`sql/init.sql`**：改成最新结构，新建的库、测试和 `bootTestRun` 使用。
+2. **`db/upgrade/<yyyyMMdd>_<两位序号>_<名称>.sql`**：已有的库启动时执行。
+
+然后在 `init.sql` 末尾登记文件名，否则新建的库会再执行一次；`SchemaUpgradeTests` 会检查命名和登记：
+
+```sql
+INSERT INTO sys_schema_upgrade (script, execute_time) VALUES ('20261225_08_aplus.sql', NOW());
+```
+
+脚本要能重复执行（失败后会从第一条语句重来）：
+
+```sql
+-- 一条 ALTER TABLE 只改一列：列已存在时跳过这一条，不影响其他列
+ALTER TABLE ecom_foo ADD COLUMN remark VARCHAR(255) DEFAULT NULL COMMENT '备注';
+
+-- 写数据用 NOT EXISTS 判断
+INSERT INTO sys_menu (id, parent_id, name, type, path, component, perms, icon, sort, visible, status, create_time, update_time)
+SELECT 700, 983, '示例页面', 'C', '/ecom/foo', 'ecom/foo/index', 'ecom:foo:list', 'TagsOutlined', 9, 1, 1, NOW(), NOW()
+FROM (SELECT 1 AS x) t WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE id = 700);
+```
+
+- 自动跳过的只有表、列、索引已存在的错误，其他错误都会中止启动。
+- 语句以行尾的分号结束，注释写成单独一行的 `--`。
+- 脚本不经过租户拦截器，业务数据要自己处理 `tenant_id`：业务字典等每个租户一份的数据，已有租户也要补。
+- 已经发布的脚本不再修改，后续调整另写新脚本。
+- 测试环境关闭了自动升级，不会执行脚本。发布前用「旧版本的库 + 升级脚本」与「新版本 init.sql」分别建 MySQL 库，比对表结构和初始数据。
+
+直接改库后清理 Redis 中的 `login:perms:*`（权限）、`dict:*`（字典）缓存，不要 `FLUSHALL`。
 
 ## 发布新版本
 
@@ -36,7 +144,7 @@ docker compose pull && docker compose up -d
 
 | 文件 | 内容 |
 | --- | --- |
-| `lemon-ecom-<版本>.jar` | 后端可执行 jar |
+| `lemon-ecom-<版本>.jar` | 后端可执行 jar，包含数据库升级脚本 |
 | `lemon-web-<版本>.zip` | 前端静态文件 |
 | `init.sql` | 新库初始化脚本 |
 | `lemon-ecom-docker-<版本>.zip` | 使用 ghcr.io 镜像的 docker-compose、`.env.example` 与 `init.sql` |
@@ -45,4 +153,4 @@ docker compose pull && docker compose up -d
 
 ## 持续集成
 
-每次推送和 Pull Request 由 `.github/workflows/ci.yml` 检查：后端 `./gradlew build`（含全部测试）与 `scripts/check_i18n.py`，前端 `npm run i18n:check` 与 `npm run build`，小程序 `npm run i18n:check` 与 `npm run build:mp-weixin`。
+推送到 `main` 和提交 Pull Request 时由 `.github/workflows/ci.yml` 检查：后端 `./gradlew build`（含全部测试）与 `scripts/check_i18n.py`，前端 `npm run i18n:check` 与 `npm run build`，小程序 `npm run i18n:check` 与 `npm run build:mp-weixin`。

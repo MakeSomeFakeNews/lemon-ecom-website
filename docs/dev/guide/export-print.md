@@ -21,9 +21,10 @@ order: 8
 | 在线商品 | `POST /ecom/listing/import` | 店铺 × 平台 SKU，可带映射物料与多件装 |
 | SKU 配对 | `/ecom/pairing/*` | 店铺编码、平台 SKU、物料编码、数量 |
 | 平台订单 | `POST /ecom/order/import` | 一行一个订单行，同一店铺 + 订单号合并为一张订单，已存在的跳过 |
-| 平台结算 | `POST /ecom/settlement/import` | 一行一笔费用，原始类型经费用映射识别 |
+| 平台结算 | `POST /ecom/settlement/import` | 一行一笔费用，原始类型经费用映射识别；亚马逊也可以自动拉取或上传结算报告文件（`/ecom/settlement/amazon/*`） |
 | 广告报告 | `POST /ecom/ads/report/import` | 亚马逊广告后台下载的 xlsx / csv，按英文表头识别报告类型 |
-| 平台仓库存 | `POST /ecom/platform-stock/import` | 与系统平台仓库存比对差异 |
+| 平台仓库存 | `POST /ecom/platform-stock/import` | 与系统平台仓库存比对差异；亚马逊可以从平台同步 |
+| 物料报关信息 | 物料报关信息页面 | 按物料编码新增或更新，空单元格保留原值 |
 | 回款流水 | `POST /ecom/payout/import` | 收款平台流水，自动匹配结算单 |
 | 评价、竞品价格 | 各页面 | 平台不开放接口时导入 |
 
@@ -31,7 +32,7 @@ order: 8
 
 ## 单据编号
 
-「系统管理 → 编码规则」按单据配置前缀、日期格式、流水位数和重置周期。新单据取号用 `DocNoService.next(规则标识)`，并在本模块的 `XxxDocNos` 中声明 `DocNoCatalog`（如 `EcomDocNos`、`EcomOwhDocNos`、`EcomDevDocNos`），未声明的标识按默认格式生成但不出现在页面中。
+「系统管理 → 编码规则」按单据配置前缀、日期格式、流水位数和重置周期。新单据取号用 `DocNoService.next(规则标识)`，并在本模块的 `XxxDocNos` 中声明 `DocNoCatalog`（如 `EcomDocNos`、`EcomOwhDocNos`、`EcomCustomsDocNos`），未声明的标识按默认格式生成但不出现在页面中。
 
 ![编码规则](/images/dev/guide/code-rule.jpg)
 
@@ -52,5 +53,8 @@ order: 8
 | --- | --- |
 | 拣货单 | `ecom.pickList`：按仓库分组，按库位区域 → 拣货顺序 → 编码汇总 |
 | 装箱单、箱唛 | `ecom.packingList`、`ecom.cartonLabel`（头程货件装箱） |
+| 报关草单、商业发票、出口装箱单、申报要素表 | `ecom.customsDeclaration`、`ecom.commercialInvoice`、`ecom.exportPackingList`、`ecom.declareElements`（报关单据） |
+| VAT 发票 | `VatInvoicePdf`：后端直接生成（契约 `framework/print/PdfPrinter`），内容固定为英文，不在 `PRINT_TYPES` 中登记，页面中的字段、列设置对它不生效 |
 | 面单 | 物流商接口返回的 PDF 保存在附件目录，批量打印时用 OpenPDF 合并 |
 | FNSKU 标签 | 前端 `utils/labels.js` 的 `label.fnsku`（Code128） |
+| 透明码标签 | 前端 `utils/labels.js` 的 `label.transparency`（Data Matrix，由 `utils/dataMatrix.js` 生成） |

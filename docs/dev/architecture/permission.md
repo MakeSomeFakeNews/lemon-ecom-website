@@ -29,6 +29,7 @@ flowchart LR
 ```
 
 - `EcomStoreScopeAspect` 在电商的全部接口（`@RestController`）、AI 工具、首页待办执行期间计算可见店铺；`EcomStoreScopeInterceptor` 是注册在数据权限之后的附加行级过滤（`framework/security/datascope/RowFilterInterceptor`）。
+- 过滤对查询、修改、删除都生效：按编号直接修改、删除其他店铺的数据不会起作用。
 - 需要过滤的表从数据库元数据自动识别（带 `store_id` 列的 `ecom_` 表），新表不用登记；允许为空的店铺列按「为空或可见」过滤，店铺表自身按 `id` 过滤。
 - 定时任务不受限制；电商单据（订单、退货、头程货件、发货计划）不再按部门 / 制单人过滤，统一按店铺。
 - 代码中需要绕开时用 `EcomStoreScope.unrestricted(...)`，按 ID 读取单条且要求可见时用 `EcomStoreScope.require(...)`。
@@ -55,5 +56,5 @@ flowchart LR
 
 ## 敏感信息
 
-- 店铺、海外仓、物流渠道、1688 账号、17TRACK 的授权信息加密保存、只写不读，见 [OAuth 授权与凭证加密](./oauth)。
+- 店铺、海外仓、物流渠道、1688 账号、17TRACK、亚马逊通知队列的授权信息加密保存、只写不读，见 [OAuth 授权与凭证加密](./oauth)。
 - 操作日志中密码、API Key、渠道授权等密钥完全隐藏，手机号等保留首 3 位和末 4 位（`OperLogAspect`）。

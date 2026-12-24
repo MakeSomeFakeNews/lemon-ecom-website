@@ -44,13 +44,26 @@ LEMON_ECOM_DEMO_DATA=true
 
 ## 配置平台回调
 
-接入 OAuth 平台（eBay、虾皮、Lazada、TikTok Shop、美客多、Amazon Ads、1688）时需要后端的外网地址。`docker-compose.yml` 的后端服务目前没有传入 `LEMON_ECOM_PUBLIC_URL`，需要时在 `backend.environment` 中加一行：
+接入 OAuth 平台（速卖通、eBay、虾皮、Lazada、TikTok Shop、美客多、Amazon Ads、1688）或刊登系统内的图片时需要后端的外网地址，在 `.env` 中设置后重新创建后端容器：
 
-```yaml
-      LEMON_ECOM_PUBLIC_URL: ${LEMON_ECOM_PUBLIC_URL:-}
+```
+LEMON_ECOM_PUBLIC_URL=https://erp.example.com/api
 ```
 
-再在 `.env` 中设置 `LEMON_ECOM_PUBLIC_URL=https://erp.example.com/api`，详见 [环境变量与回调地址](./env)。
+各平台要登记的回调地址见 [环境变量与回调地址](./env#各平台回调地址登记)。
+
+## 正式使用前的其他设置
+
+`.env` 中还可以设置：
+
+| 变量 | 说明 |
+| --- | --- |
+| `LEMON_CREDENTIAL_KEY` | 平台授权的加密密钥，建议单独设置，与 `JWT_SECRET` 分开 |
+| `LEMON_JOB_POOL_SIZE` | 定时任务同时执行的任务数，默认 6，店铺多时调大 |
+| `LEMON_UPGRADE_ENABLED` | 启动时自动升级数据库，默认 `true` |
+| `JAVA_OPTS` | 后端 JVM 内存，默认 `-Xms512m -Xmx1g` |
+
+全部变量见 [环境变量](./env#环境变量)。
 
 ## 构建与推送镜像
 
@@ -70,6 +83,10 @@ MySQL 容器只在数据卷为空（第一次启动）时执行 `sql/init.sql`�
 docker compose logs mysql | grep ERROR
 ```
 
+::: warning
+重新初始化会清空数据，只用于第一次部署失败时。已经在使用的系统升级时由后端自动升级数据库，见 [升级与发版](./upgrade)。
+:::
+
 出现 `ERROR 1406 (22001) ... Data too long for column` 说明使用的是 2026-12-01 之前的 `init.sql`：镜像里的 mysql 客户端按 latin1 读取脚本，中文被存成乱码，较长的中文字段超长，脚本中断，后面的表都没有建。更新代码后删除数据卷重新初始化（会清空数据库）：
 
 ```bash
@@ -83,7 +100,7 @@ docker compose up -d --build
 ```bash
 docker compose ps                    # 查看状态
 docker compose logs -f backend       # 后端日志
-docker compose restart backend       # 修改 .env 后重启后端
+docker compose up -d backend         # 修改 .env 后重新创建后端（restart 不会读取新的 .env）
 docker compose down                  # 停止（保留数据卷）
 ```
 

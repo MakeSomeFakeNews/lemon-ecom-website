@@ -23,14 +23,17 @@ order: 3
 | order | key | 内容 |
 | --- | --- | --- |
 | 0 | setup | 汇率、品牌与站点字典、仓库、物流渠道与费率、税率 |
-| 5 | users | 3 个电商运营演示账号 |
+| 5 | users | 3 个电商运营演示账号和 1 个会计演示账号 |
 | 10 | catalog | 物料分类、品牌、40 个商品与示意图 |
 | 20 / 25 | stores / listings | 10 个店铺、在线商品与组合商品 |
 | 30 / 35 / 40 | plan / purchase / inbound | 备货计划、供应商与采购、头程货件 |
 | 50 / 55 | orders / order-ops | 近 120 天订单（批量写入 + 近期经规则写入）、审单打单发货各环节 |
 | 60 / 65 | returns / settlements | 退货退款、结算报告与回款 |
 | 70 / 80 / 90 | planning / ads / cs | 补货与预测、SP 广告、客服消息与评价 |
+| 95 | finance | 科目期初、供应商付款、日常费用，给应收应付和收付款生成凭证 |
 | 110 – 171 | publish、fba、owh、order-enhance、oper-*、productDev、adsSbSd、stockout | 刊登、FBA 运营、海外仓、订单增强、运营监控、产品开发与 1688、SB / SD 广告、断货日 |
+| 180 / 181 / 190 | assistant*、auto | 运营日报、违禁词、自动化规则 |
+| 9900 | finance-close | 在所有组成部分之后补生成凭证、核算成本、审核并记账 |
 
 0–99 为基础数据，由 `demo` 包内的基础组成部分生成；**各业务功能的组成部分使用 100 及以上的 order**，需要的基础数据从 `DemoContext` 读取或按店铺编码 `DEMO-` 查询，不再自己造店铺和物料。
 
@@ -43,7 +46,7 @@ public class FooDemoContributor implements DemoContributor {
 
     private final FooService fooService;
 
-    @Override public int order() { return 180; }
+    @Override public int order() { return 200; }
     @Override public String key() { return "foo"; }
 
     @Override

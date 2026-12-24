@@ -29,12 +29,15 @@ order: 2
 | `WmsTenantInitializer` | 物料分类、规格属性、价格列 |
 | `SysDictTenantInitializer` / `SysPrintTenantInitializer` | 业务字典（电商站点、运输方式、退货原因、收款平台等）、预置打印格式 |
 | `WfTenantInitializer` | 流程模型（未发布的草稿，审批角色换成新租户的角色） |
+| `EcomProfitTenantInitializer` | 平台费用映射、示例税率（默认停用） |
+| `EcomOrderTenantInitializer` / `FbaTenantInitializer` | 偏远地区邮编段 / FBA 仓储费、配送费费率 |
+| `EcomBannedWordTenantInitializer` | 内置违禁词 |
 | `DevTenantInitializer` | 各平台默认佣金费率 |
 
 ## 写新代码时注意
 
 - 新建业务表加 `tenant_id BIGINT NOT NULL DEFAULT 1`，唯一约束末尾加 `tenant_id`。
-- 不要写 `INSERT ... SELECT`（插件处理不完整），先查询再批量 `INSERT ... VALUES`；不要用 `TRUNCATE`。
+- 业务代码和 mapper XML 中不要写 `INSERT ... SELECT`（插件处理不完整；升级脚本不经过插件，可以使用，但要自己处理 `tenant_id`），先查询再批量 `INSERT ... VALUES`；不要用 `TRUNCATE`。
 - 按编码等租户内唯一的值作缓存 key 时带上租户 ID。
 - OAuth 回调等匿名请求没有登录会话，靠签名的 state 携带租户（见 [OAuth 授权](./oauth)）。
 - 新租户需要的基础数据，在本模块实现 `TenantInitializer`。

@@ -25,7 +25,7 @@ order: 4
 
 ## 新增页面的步骤
 
-1. **菜单**：在 `sql/init.sql` 的 `sys_menu` 中登记页面（类型 `C`，父菜单为所在分组，组件路径 `ecom/foo/index`）和按钮（类型 `F`，权限标识如 `ecom:foo:list` / `add` / `edit` / `remove`）。菜单 ID 按所在区段选择不冲突的值。
+1. **菜单**：在 `sql/init.sql` 的 `sys_menu` 中登记页面（类型 `C`，父菜单为所在分组，路径 `/ecom/foo`，组件路径 `ecom/foo/index`）和按钮（类型 `F`，权限标识如 `ecom:foo:list` / `add` / `edit` / `remove`）。菜单 ID 按所在区段选择不冲突的值。
 2. **接口权限**：Controller 方法加 `@PreAuthorize("@ss.hasPerm('ecom:foo:list')")`，增删改加 `@OperLog`。
 3. **按钮权限**：前端用 `v-perm="'ecom:foo:add'"`，操作列用 `TableActions` 的 `perm` 属性。
 4. **内置角色授权**：在 `sys_role_menu` 中给超级管理员以外需要的内置角色（电商运营、总经理、普通用户只读等）勾选页面和按钮；勾选页面会连带所在分组和模块。
@@ -33,7 +33,22 @@ order: 4
 6. **英文名称**：在 `locales/en-US/menu.js` 中按菜单 ID 补英文。
 7. **首页待办**（可选）：实现 `framework/todo/TodoProvider`，链接带筛选参数（如 `/ecom/order?localStatus=EXCEPTION`），页面在 `onMounted` 中按参数筛选。
 
-已有库通过升级脚本插入菜单与授权：按菜单编码 / 权限标识用 `NOT EXISTS` 保证可重复执行，不依赖自增 ID。
+### 已有的库：同时写升级脚本
+
+`init.sql` 只用于新建的库。菜单、字典、授权的变更还要写进 `db/upgrade` 的升级脚本，已有的库在启动时自动执行，用 `NOT EXISTS` 保证可重复执行：
+
+```sql
+INSERT INTO sys_menu (id, parent_id, name, type, path, component, perms, icon, sort, visible, status, create_time, update_time)
+SELECT 700, 983, '示例页面', 'C', '/ecom/foo', 'ecom/foo/index', 'ecom:foo:list', 'TagsOutlined', 9, 1, 1, NOW(), NOW()
+FROM (SELECT 1 AS x) t WHERE NOT EXISTS (SELECT 1 FROM sys_menu WHERE id = 700);
+
+-- 内置角色授权
+INSERT INTO sys_role_menu (role_id, menu_id)
+SELECT r.id, m.id FROM sys_role r JOIN sys_menu m ON m.id IN (700)
+WHERE r.id IN (1, 5) AND NOT EXISTS (SELECT 1 FROM sys_role_menu x WHERE x.role_id = r.id AND x.menu_id = m.id);
+```
+
+脚本命名、登记和其他注意事项见 [编写升级脚本](/dev/deploy/upgrade#编写升级脚本)。
 
 直接改库后要清理权限缓存（Redis 中的 `login:perms:*`）。
 

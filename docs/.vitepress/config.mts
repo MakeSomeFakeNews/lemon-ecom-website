@@ -63,18 +63,18 @@ const sidebarOf = (root: string, sections: [string, string][]) =>
 export default withMermaid(defineConfig({
   lang: 'zh-CN',
   title: '柠檬跨境ERP',
-  description: '柠檬跨境ERP（Lemon Ecom ERP）面向跨境电商卖家的开源 ERP：亚马逊、速卖通、虾皮、Lazada、TikTok Shop、Temu、eBay、Shopify、沃尔玛、Ozon、美客多多平台多店铺，订单、刊登定价、FBA 与海外仓、头程物流、广告、平台结算与利润分析，和采购、仓库、财务一体化，Spring Boot + Vue 3，GPL-3.0 开源',
+  description: '柠檬跨境ERP（Lemon Ecom ERP）面向跨境电商卖家的开源 ERP：亚马逊、速卖通、虾皮、Lazada、TikTok Shop、Temu、eBay、Shopify、沃尔玛、Ozon、美客多、野莓多平台多店铺，订单、刊登定价、FBA 与海外仓、头程物流、广告、平台结算与利润分析，和采购、仓库、财务一体化，Spring Boot + Vue 3，GPL-3.0 开源',
   base: BASE,
   cleanUrls: true,
   sitemap: { hostname: SITE },
   lastUpdated: true,
   head: [
     ['link', { rel: 'icon', href: `${BASE}logo.svg` }],
-    ['meta', { name: 'keywords', content: '柠檬跨境ERP,Lemon Ecom ERP,跨境电商ERP,开源跨境ERP,电商ERP,亚马逊ERP,Amazon ERP,FBA,海外仓,头程物流,虾皮,Shopee,Lazada,TikTok Shop,Temu,速卖通,eBay,Shopify,沃尔玛,Walmart,Ozon,美客多,Mercado Libre,刊登,自动调价,广告管理,利润分析,平台结算,多店铺,订单管理,1688采购,Spring Boot,Vue3,open source ecommerce ERP' }],
+    ['meta', { name: 'keywords', content: '柠檬跨境ERP,Lemon Ecom ERP,跨境电商ERP,开源跨境ERP,电商ERP,亚马逊ERP,Amazon ERP,FBA,海外仓,头程物流,虾皮,Shopee,Lazada,TikTok Shop,Temu,速卖通,eBay,Shopify,沃尔玛,Walmart,Ozon,美客多,Mercado Libre,野莓,Wildberries,刊登,自动调价,广告管理,利润分析,平台结算,多店铺,订单管理,1688采购,Spring Boot,Vue3,open source ecommerce ERP' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: '柠檬跨境ERP' }],
     ['meta', { property: 'og:title', content: '柠檬跨境ERP - 面向跨境电商卖家的开源 ERP' }],
-    ['meta', { property: 'og:description', content: '11 个平台多店铺的订单、刊登定价、FBA 与海外仓、头程物流、广告、平台结算与利润分析，和采购、仓库、财务放在一套系统里。全部源码开放，GPL-3.0 协议。' }],
+    ['meta', { property: 'og:description', content: '12 个平台多店铺的订单、刊登定价、FBA 与海外仓、头程物流、广告、平台结算与利润分析，和采购、仓库、财务放在一套系统里。全部源码开放，GPL-3.0 协议。' }],
     ['meta', { property: 'og:image', content: `${SITE}images/home/dashboard.jpg` }]
   ],
   markdown: { image: { lazyLoading: true }, config: (md) => fileTree(md) },

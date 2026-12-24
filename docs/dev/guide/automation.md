@@ -62,7 +62,7 @@ sequenceDiagram
    - 扫描类：实现 `scan(trigger)`，返回当前满足基本条件的对象（阈值交给规则条件），尽量复用已有的计算（断货风险复用补货建议 `EcomReplenishService.rows`），取数 SQL 写在 `EcomAutoScanMapper.xml`；
    - `recent(trigger, limit)`：试运行用的最近真实事件。
 3. 构造事件时用 `AutoEvent.builder(trigger, "类型:ID")`：`store(...)` 同时写入店铺 / 平台 / 站点字段，`skus`、`tags` 用于范围过滤，`ref(AutoRef.X, id)` 给动作使用，`link` 为前端页面路由。
-4. 字典 `ecom_auto_trigger`（init.sql + 升级脚本）、后端消息 `ecom.enum.auto.trigger.<值>` 与 `.desc`、前端英文字典同步增加。`AutoCatalog` 会在启动时检查每个触发器都有来源。
+4. 字典 `ecom_auto_trigger`（`init.sql` 与 [升级脚本](/dev/deploy/upgrade#编写升级脚本)）、后端消息 `ecom.enum.auto.trigger.<值>` 与 `.desc`、前端英文字典同步增加。`AutoCatalog` 会在启动时检查每个触发器都有来源。
 
 ## 新增一个动作
 
