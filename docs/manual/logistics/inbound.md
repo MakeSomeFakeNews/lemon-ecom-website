@@ -12,6 +12,10 @@ order: 20
 
 物流管理 → 头程物流 → 头程货件
 
+::: tip 微信小程序
+也可以在[微信小程序](../miniapp/ecom#头程货件)中查看货件进度、费用和明细，并签收已发运的货件。
+:::
+
 ![头程货件列表](/images/manual/logistics/inbound-list.jpg)
 
 ## 列表
