@@ -10,6 +10,8 @@ A+ 页面是亚马逊商品详情页中的图文内容。本页可以同步卖�
 
 商品管理 → 刊登定价 → A+ 页面
 
+![A+ 页面列表](/images/manual/product/aplus-list.jpg)
+
 | 权限 | 权限标识 |
 | --- | --- |
 | 查看页面 | `ecom:aplus:list` |
@@ -66,6 +68,8 @@ flowchart LR
 ### 页面模块
 
 点「添加模块」选择类型，每个页面最多 7 个模块，用上下箭头调整顺序。
+
+![A+ 页面详情](/images/manual/product/aplus-edit.jpg)
 
 | 模块 | 内容 | 图片尺寸（不小于） |
 | --- | --- | --- |

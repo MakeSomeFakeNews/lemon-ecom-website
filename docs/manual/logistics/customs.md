@@ -18,6 +18,8 @@ order: 34
 
 每个物料一条。**查询条件**：关键字（物料编码、名称、报关品名）、HS 编码。
 
+![物料报关信息](/images/manual/logistics/customs-info-list.jpg)
+
 ### 新增 / 修改
 
 可以先保存一部分，以后再补。生成报关单据时，标「单据必需」的字段必须齐全。
@@ -71,6 +73,8 @@ order: 34
 
 ### 状态与操作
 
+![报关单据列表](/images/manual/logistics/customs-doc-list.jpg)
+
 ```mermaid
 flowchart LR
   A[草稿] -->|登记申报| B[已申报]
@@ -96,9 +100,13 @@ flowchart LR
 
 详情右上角「打印」可以打印**报关草单、商业发票、装箱单、申报要素表**；「导出 Excel」生成一个文件，每种单据一个工作表。
 
+![报关单据详情](/images/manual/logistics/customs-doc-detail.jpg)
+
 ## 出口退税测算
 
 选择申报日期范围（默认本月），列出已申报、已放行的报关单据：单据号、报关单号、申报日期、状态、运抵国、申报总价、不含税金额、可退税额和说明，上方显示可退税额合计（本位币）。展开一行可以看到每个物料的计税依据，可以导出。
+
+![出口退税测算](/images/manual/logistics/customs-refund.jpg)
 
 **可退税额 = 数量 × 不含税采购单价 × 退税率**，其中采购单价按以下顺序取：
 

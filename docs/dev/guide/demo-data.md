@@ -32,6 +32,7 @@ order: 3
 | 70 / 80 / 90 | planning / ads / cs | 补货与预测、SP 广告、客服消息与评价 |
 | 95 | finance | 科目期初、供应商付款、日常费用，给应收应付和收付款生成凭证 |
 | 110 – 171 | publish、fba、owh、order-enhance、oper-*、productDev、adsSbSd、stockout | 刊登、FBA 运营、海外仓、订单增强、运营监控、产品开发与 1688、SB / SD 广告、断货日 |
+| 125 / 126 / 135 | customs-freight、fba-inbound、amazon-extra | 报关资料与货代询价、FBA 入库计划、流量转化、亚马逊通知、多渠道配送、VAT 发票、透明计划、A+ 页面 |
 | 180 / 181 / 190 | assistant*、auto | 运营日报、违禁词、自动化规则 |
 | 9900 | finance-close | 在所有组成部分之后补生成凭证、核算成本、审核并记账 |
 

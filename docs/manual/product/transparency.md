@@ -27,6 +27,8 @@ order: 35
 
 可按店铺、关键字（SKU / ASIN / GTIN / 标题）筛选，勾选「只看余量不足」只显示低于预警数的 SKU。
 
+![透明计划 SKU 列表](/images/manual/product/transparency-list.jpg)
+
 列表显示平台 SKU、ASIN、商品标题、店铺、GTIN，以及透明码的数量：可用、预警数、已使用、已作废。可用数低于预警数时标红。
 
 ## 操作步骤
