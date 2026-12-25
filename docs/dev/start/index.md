@@ -4,6 +4,8 @@
 
 项目由开源项目 [柠檬ERP](https://github.com/MakeSomeFakeNews/lemon-erp) 衍生：去掉了生产制造、质量、客户关系、项目管理、人力资源、商务智能和门户，保留了成熟的仓库、采购、财务、流程中心和系统平台能力，在此之上新增了跨境电商模块 `lemon-ecom`。本开发文档面向需要部署、二次开发或对接新平台的程序员；业务功能的使用方法见 [用户手册](/manual/guide/)。
 
+如果想先了解业务流程，可以打开[在线演示](https://ecom.dqq.me)，用只读账号查看电商看板和订单。
+
 ![电商看板](/images/dev/start/dashboard.jpg)
 
 ## 技术栈

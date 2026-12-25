@@ -10,7 +10,10 @@ hero:
     alt: 柠檬跨境ERP
   actions:
     - theme: brand
-      text: 快速体验
+      text: 在线演示
+      link: https://ecom.dqq.me
+    - theme: alt
+      text: 本地体验
       link: /#quick-start
     - theme: alt
       text: 用户手册

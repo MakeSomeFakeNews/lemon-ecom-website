@@ -3,6 +3,7 @@
 柠檬跨境ERP（Lemon Ecom ERP）的官方网站，包含产品介绍、用户手册和开发文档，基于 [VitePress](https://vitepress.dev) 构建。
 
 - 在线访问：https://makesomefakenews.github.io/lemon-ecom-website/
+- 在线演示：https://ecom.dqq.me
 - 柠檬跨境ERP 源码：https://github.com/MakeSomeFakeNews/lemon-ecom
 
 ## 本地预览

@@ -82,6 +82,7 @@ export default withMermaid(defineConfig({
     logo: '/logo.svg',
     nav: [
       { text: '首页', link: '/' },
+      { text: '在线演示', link: 'https://ecom.dqq.me' },
       { text: '用户手册', link: '/manual/guide/', activeMatch: '^/manual/' },
       { text: '开发文档', link: '/dev/start/', activeMatch: '^/dev/' },
       { text: '源码', link: REPO },
