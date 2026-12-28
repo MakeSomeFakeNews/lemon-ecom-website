@@ -41,17 +41,18 @@ sequenceDiagram
   Biz-->>Src: 事务提交后 @TransactionalEventListener(AFTER_COMMIT)
   Src->>D: active(触发器)？（本机缓存，没有规则立即返回）
   D-->>E: @Async：读取数据、构造 AutoEvent
-  E->>E: 范围 / 条件 / 防抖 / 上限
+  E->>E: 范围 / 条件
+  E->>E: 短事务：锁定规则，检查防抖 / 上限，写「执行中」日志
   E->>E: 以规则创建人身份逐个执行动作（单个失败不影响其他）
-  E->>E: 写 ecom_auto_log，更新规则执行次数
+  E->>E: 更新 ecom_auto_log 的结果和规则执行次数
 ```
 
 - **不拖慢业务**：监听器在业务事务提交后运行，没有相关的启用规则时只读一次本机缓存就返回；有规则时交给 `@Async` 线程（租户由 `TenantTaskDecorator` 传递）。
-- **事务**：引擎本身不开事务。动作内部的写操作经过所属 Service（挂起订单 `EcomOrderOpsService.hold`、打标签 `EcomOrderTagService.tag`、采购计划 `EcomPurchasePlanService`、售后工单 `EcomCsTicketService` 等各自的事务）；Webhook、群机器人、平台接口（改价、广告）都在事务外调用。
+- **事务**：动作不在事务中执行，只有执行前的登记是一个短事务。动作内部的写操作经过所属 Service（挂起订单 `EcomOrderOpsService.hold`、打标签 `EcomOrderTagService.tag`、采购计划 `EcomPurchasePlanService`、售后工单 `EcomCsTicketService` 等各自的事务）；Webhook、群机器人、平台接口（改价、广告）都在事务外调用。
 - **身份**：动作以规则创建人的 `LoginUser` 和默认语言执行（`AutoRunAs`），制单人、部门、店铺数据权限都按创建人；创建人不存在或停用时无登录用户执行，需要用户的动作会失败并记入日志。
-- **防抖**：`countExecuted(ruleId, objectKey, now - N 小时)`；扫描类触发器最少 24 小时。同一 JVM 内同一「规则 + 对象」加锁，避免并发重复执行。
+- **防抖**：`countExecuted(ruleId, objectKey, now - N 小时)`；扫描类触发器最少 24 小时。检查与每日上限在同一个短事务中完成：锁定规则行 → 计数 → 写入 `RUNNING` 日志占用名额，再执行动作，并发事件和多个实例之间都不会超出。
 - **日志**：扫描类触发器的「条件不满足」「防抖跳过」不记日志（每次扫描都会重复）；达到上限每天只记一条。
-- **重试**：`AutoLogService.retry` 用日志中保存的事件，只重新执行失败的动作，合并结果。
+- **重试**：`AutoLogService.retry` 用日志中保存的事件，只重新执行失败的动作，合并结果。规则保存时给每个动作生成 `id`，日志中记录 `actionId`，重试按它找到原动作；原动作不在了时拒绝。
 
 ## 新增一个触发器
 

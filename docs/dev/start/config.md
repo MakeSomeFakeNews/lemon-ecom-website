@@ -11,7 +11,7 @@ order: 3
 | 公共 | `application.yml` | - | - |
 | dev（默认） | `application-dev.yml` | 本机 MySQL `lemon_ecom` | 本机 Redis |
 | prod | `application-prod.yml` | 全部取环境变量，无默认值 | Redis |
-| test | 测试资源中的配置 | H2 内存库 | 内存缓存 |
+| test（需要测试代码） | 测试资源中的配置 | H2 内存库 | 内存缓存 |
 
 切换环境：`--spring.profiles.active=prod`。
 

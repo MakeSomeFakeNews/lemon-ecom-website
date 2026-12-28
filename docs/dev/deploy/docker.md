@@ -77,6 +77,8 @@ LEMON_ECOM_PUBLIC_URL=https://erp.example.com/api
 
 ## 数据库初始化失败
 
+第一次启动要执行完整的初始化脚本，MySQL 健康检查在表可用后才通过，后端随后启动，需要等待一段时间。
+
 MySQL 容器只在数据卷为空（第一次启动）时执行 `sql/init.sql`。如果启动后很多页面提示「系统繁忙，请稍后重试」，先检查初始化是否中断：
 
 ```bash

@@ -75,6 +75,6 @@ public class FooDemoContributor implements DemoContributor {
 
 | 方式 | 说明 |
 | --- | --- |
-| `./gradlew bootTestRun` | 默认自动生成（`LEMON_ECOM_DEMO_DATA=false` 关闭） |
+| `./gradlew bootTestRun`（需要测试代码，公开仓库中不可用） | 默认自动生成（`LEMON_ECOM_DEMO_DATA=false` 关闭） |
 | 环境变量 `LEMON_ECOM_DEMO_DATA=true` | 应用启动完成后以平台租户管理员身份生成一次，已有则跳过 |
 | `POST /ecom/demo/generate` | 电商看板没有数据时的「生成演示数据」入口（`ecom:demo:generate`），`GET /ecom/demo/status` 查询进度 |

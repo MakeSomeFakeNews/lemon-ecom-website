@@ -71,4 +71,6 @@ public void onFlowFinished(FlowFinishedEvent e) {
 
 - 有两次及以上写操作的 public 方法加 `@Transactional`，加在被外部调用的入口上。
 - 事务内不做平台接口、海外仓、物流商、大模型等外部调用，改用 `@TransactionalEventListener(AFTER_COMMIT)` 或在事务之外调用后再开事务写结果（如刊登：领取 → 调用连接器 → 在事务中写结果）。
+- **先锁后读**：修改、删除、确认同一张单据时，事务中的第一个读取用 `FOR UPDATE` 锁定表头，再读明细、校验状态。MySQL 默认的可重复读在普通读取之后再加锁，读到的仍是旧快照；必须先普通读取的，用 `EcomTx` 或 `READ_COMMITTED`。条件更新要检查影响行数，为 0 时抛出异常回滚。
+- 金额分摊用 `Allocations.allocate`（最大余数法）：各份非负、合计严格相等，不要自己把尾差补到某一行。
 - 定时任务、批量操作逐条处理时每条一个事务（`TransactionTemplate`），一条失败不影响其他。

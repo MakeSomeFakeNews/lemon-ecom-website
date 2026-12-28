@@ -10,27 +10,17 @@ order: 2
 | --- | --- | --- |
 | JDK | 17 | Gradle 使用项目自带的 Wrapper，无需单独安装 |
 | Node.js | 20+ | 前端与小程序 |
-| MySQL | 8.0+ | 使用 `bootTestRun` 体验时不需要 |
-| Redis | 6.2+ | 使用 `bootTestRun` 体验时不需要 |
+| MySQL | 8.0+ | 也可以用 Docker 启动 |
+| Redis | 6.2+ | 也可以用 Docker 启动 |
 | 微信开发者工具 | 最新版 | 只在开发小程序时需要 |
 
 所有 Gradle 命令都在项目根目录执行，启动模块是 `lemon-admin`。
 
-## 方式一：免装数据库体验（bootTestRun）
+::: tip 本机没有 MySQL / Redis
+用 [Docker 部署](/dev/deploy/docker) 一条命令启动全部服务，在 `.env` 中设置 `LEMON_ECOM_DEMO_DATA=true` 可以自动生成演示数据。
+:::
 
-```bash
-./gradlew bootTestRun
-```
-
-用 H2 内存库（MySQL 兼容模式，同样执行 `sql/init.sql` 建表）和内存缓存启动后端，入口是 `lemon-admin/src/test/java/.../TestLemonErpApplication`，以 SaaS 多租户模式运行（登录时租户填「柠檬科技」）。启动完成后会在后台**自动生成演示数据**（约 1–2 分钟，电商看板上显示进度），数据在重启后丢失。每次启动都由 `init.sql` 重新建表，不执行升级脚本。test 配置关闭了定时任务的自动调度（`lemon.job.enabled: false`），订单同步、库存回传等任务只能在「系统监控 → 定时任务」中手动执行。
-
-不需要演示数据时：
-
-```bash
-LEMON_ECOM_DEMO_DATA=false ./gradlew bootTestRun
-```
-
-## 方式二：连接本机 MySQL（bootRun）
+## 运行后端（bootRun）
 
 dev 环境默认连接本机 MySQL `localhost:3306/lemon_ecom`（root / root）和本机 Redis。
 
@@ -62,7 +52,7 @@ npm run dev        # http://localhost:5173，/api 代理到 http://localhost:808
 | admin | admin123 | 超级管理员，拥有全部权限 |
 | test | admin123 | 普通用户，所有页面只读，数据权限为「本部门及以下」 |
 
-开启 SaaS 多租户（`bootTestRun` 默认开启，`bootRun` 用 `LEMON_TENANT_ENABLED=true`）时登录要填写租户「柠檬科技」。
+开启 SaaS 多租户（`LEMON_TENANT_ENABLED=true`）时登录要填写租户「柠檬科技」。
 
 ## 小程序
 
@@ -90,7 +80,6 @@ npm run dev:mp-weixin    # 用微信开发者工具导入 dist/dev/mp-weixin
 
 触发方式：
 
-- `./gradlew bootTestRun`：默认自动生成（`LEMON_ECOM_DEMO_DATA=false` 关闭）。
 - `bootRun` / Docker / jar：设置环境变量 `LEMON_ECOM_DEMO_DATA=true`，应用启动完成后以平台租户管理员的身份生成一次，已生成过则跳过。
 - 页面：电商看板本月和今天都没有订单时显示「生成演示数据」入口（按钮权限 `ecom:demo:generate`，超级管理员和电商运营默认拥有）。
 
@@ -98,7 +87,19 @@ npm run dev:mp-weixin    # 用微信开发者工具导入 dist/dev/mp-weixin
 演示店铺的编码以 `DEMO-` 开头，授权信息是占位值，不会访问真实平台：刊登直接记为失败、改价只改本地、海外仓账号关闭了自动同步。每个租户只能生成一次，正式使用的库不要生成演示数据。
 :::
 
+## 内存库启动（bootTestRun）
+
+`./gradlew bootTestRun` 用 H2 内存库和内存缓存启动后端，入口在测试代码 `lemon-admin/src/test` 中。
+
+::: warning 公开仓库中不可用
+测试代码（`src/test`）没有随公开仓库发布。没有这些代码时，`bootTestRun` 会按 dev 环境启动并连接本机 MySQL，`./gradlew test` 没有可执行的测试。
+:::
+
+有测试代码时：以 SaaS 多租户模式运行（登录时租户填「柠檬科技」），启动后自动生成演示数据（`LEMON_ECOM_DEMO_DATA=false` 关闭），数据在重启后丢失；每次由 `init.sql` 重新建表，不执行升级脚本；定时任务不自动调度，只能手动执行。
+
 ## 运行测试
+
+需要测试代码，见上一节的说明。
 
 ```bash
 ./gradlew test                                                               # 全部测试（H2，不依赖外部服务）
