@@ -34,8 +34,8 @@ order: 6
 | --- | --- |
 | 单条操作 | `useAction(api, { confirm, successKey, reload: () => load() })`：确认 → 调接口 → 提示 → 刷新 |
 | 明细行 | `useLineItems(() => form.value.items, { newRow })` + `<LineItemsTable>` |
-| 切换对象后加载 | `useLatest`：只接受最新一次请求的结果。详情、弹窗切换对象时先清空旧数据，操作用**已显示对象**的 ID，加载完成前禁用提交 |
-| 列表勾选 | `useTable` 在查询条件、页码变化时清空勾选；确实需要跨页勾选的传 `keepSelection` |
+| 切换对象后加载 | `useLatest`：只接受最新一次请求的结果。详情、弹窗切换对象时先清空旧数据，操作用**已显示对象**的 ID，加载完成前禁用提交。表头、明细都读完再一起写入页面状态。`useFormDrawer` 只采用最后一次打开的数据，`fetch` 中改了其他状态的要自行判断 |
+| 列表勾选 | `useTable` 在查询条件、页码变化时清空勾选；刷新后只保留当前页仍在的勾选；行标识不是 `id` 的传 `rowKey`，确实需要跨页勾选的传 `keepSelection` |
 | 金额、数量 | `utils/number.js` 的 `money`、`price`、`qty`、`round2`、`sumBy`，与后端 `Decimals` 精度一致 |
 | 远程下拉 | 店铺 `components/ecom/StoreSelect`、物流渠道 `ChannelSelect`、客户 / 供应商 `PartnerSelect`、物料 `MaterialSelect`（支持扫码）、人员 `IdentityUserSelect`；其他用 `RemoteSelect` / `useRemoteOptions`。下拉接口分页（默认 20、最多 50），支持按 `ids` 回显 |
 | 附件、变更历史、自定义字段 | `<AttachmentPanel>`、`<ChangeLogPanel>`、`useCustomFields` |
