@@ -85,15 +85,18 @@ INSERT INTO sys_schema_upgrade (script, execute_time) VALUES ('20261224_01_order
 | 统计归日 | 利润、销量统计按店铺时区归日。已有订单沿用原来的日期，**修改店铺时区后**按新时区重算 |
 | 店铺权限 | 对修改、删除同样生效，没有授权的店铺数据不能再通过编号操作 |
 | 扫码 | 物料编码、条码、包装条码不能互相重复；已有的重复数据扫码时会报错，请修正后再扫 |
-| 采购退货 | 入库时修改过订单优惠的，按实际入库净额退货（以前按订单价），填写时显示的退货金额与保存后一致。历史入库在升级时回填；外币订单一张入库单含多个订单行的无法还原，仍按订单价退货，需人工核对 |
-| 防止重复发货 | 同一包裹在海外仓出库和亚马逊多渠道配送之间互斥；有推送失败的海外仓出库单时，先取消才能改用多渠道配送。推送请求已发出但结果没有确认的，包裹不能取消、改仓、拆分、合并，要先重推或取消出库单，由系统向服务商核实。**升级前推送失败、推送中的出库单都按未确认处理** |
+| 采购退货 | 入库时修改过订单优惠的，按实际入库净额退货（以前按订单价），填写时显示的退货金额与保存后一致。历史入库在升级时回填；外币订单一张入库单含多个订单行的无法精确还原，仍按订单价退货，需人工核对（见下面的核对语句 1）。退货数量超过可退数量时在填写时就提示 |
+| 出入库草稿 | 外币订单的草稿合计改为按订单汇率折算的本位币，以前保存的在升级时折算 |
+| 防止重复发货 | 同一包裹在海外仓出库和亚马逊多渠道配送之间互斥；有推送失败的海外仓出库单时，先取消才能改用多渠道配送。推送请求已发出但结果没有确认的，包裹不能取消、改仓、拆分、合并，要先重推或取消出库单，由系统向服务商核实。**升级前推送失败、推送中的出库单都按未确认处理**。推送超时后服务商才返回受理的登记为「待核对」，处理后才能继续操作包裹 |
 | 海外仓出库 | 同一 SKU 汇总后不是整件的不能推送，以前会逐行进位、可能多发 |
 | 批量改价 / 改库存 | 修改任何设置后要重新预览；结果与预览不一致的不推送 |
 | 银行对账 | 已勾对的凭证不能修改、删除，先取消勾对；余额调节表把跨期勾对的列为未达账项 |
 | 期末调汇、账龄、未开票 | 按截止日期重算，查询历史日期的结果可能与以前不同；调汇凭证与冲回凭证成对删除，每个期间只能有一对。外币尾款折算后本位币为 0 的收付款无需凭证 |
 | 回款对账 | 差额凭证不能在凭证管理中单独删除，要撤销到账；同一流水号只能归属一笔到账，手工登记重复的流水号会被拒绝 |
+| 已结账期间 | 折算后本位币为 0、没有凭证的预收预付，所在期间结账后也不能删除 |
 | 固定资产 | 已处置的资产要先删除处置凭证才能删除 |
-| 平台更换商品 | 平台更换了 SKU 但没有返回金额的订单自动挂起，核对金额后再取消挂起 |
+| 平台更换商品 | 平台没有返回金额时沿用原金额；商品或件数变了而没有金额的订单自动挂起，核对金额后再取消挂起 |
+| 海外仓库存调整 | 确认之后差异又变了的不调整，要重新核对。接口 `/ecom/owh/stock/adjust` 的参数由 `ids` 改为 `lines`（每行的仓库、物料和差异） |
 | 更换供应商、客户 | 自动带出的单价清空后重新取价，没有新价格的要重新填写；手工改过的保留 |
 
 ### 可选设置
@@ -118,19 +121,42 @@ INSERT INTO sys_schema_upgrade (script, execute_time) VALUES ('20261224_01_order
 升级后可以用下面的语句查出需要人工核对的数据：
 
 ```sql
--- 外币采购入库改过优惠、但一张入库单含多个订单行而无法还原的（doc_discount_adjust 为整张入库单的差额）
-SELECT o.order_no, i.id AS order_item_id, SUM(d.discount_adjust) AS doc_discount_adjust
-FROM scm_order_item i JOIN scm_order o ON o.id = i.order_id
-JOIN scm_trade_doc_item di ON di.order_item_id = i.id JOIN scm_trade_doc d ON d.id = di.doc_id
-WHERE d.kind = 'PURCHASE_IN' AND d.exchange_rate <> 1 AND d.discount_adjust <> 0 AND i.receipt_adjust = 0
-GROUP BY o.order_no, i.id;
+-- 1. 采购入库改过优惠、升级时无法精确还原差额的订单行（多为外币订单，一张入库单含多个订单行）
+--    missing_adjust 为按入库单本位币金额反算的应补差额（订单币种，有折算尾差）；receipt_docs 为相关的入库单
+SELECT o.tenant_id, o.order_no, o.currency, i.id AS order_item_id, i.receipt_adjust,
+       ROUND(x.received - (i.done_amount - i.close_adjust + i.receipt_adjust), 2) AS missing_adjust, x.receipt_docs
+FROM scm_order_item i
+JOIN scm_order o ON o.id = i.order_id
+JOIN (SELECT di.order_item_id, COUNT(*) AS line_count, MIN(d.exchange_rate) AS min_rate,
+             SUM(CASE WHEN d.kind = 'PURCHASE_IN' THEN di.amount ELSE -di.amount END / d.exchange_rate) AS received,
+             MAX(CASE WHEN d.kind = 'PURCHASE_IN' AND d.discount_adjust <> 0 THEN 1 ELSE 0 END) AS adjusted,
+             GROUP_CONCAT(DISTINCT CASE WHEN d.kind = 'PURCHASE_IN' THEN CONCAT(d.doc_no, '(ID ', d.id, ')') END) AS receipt_docs
+      FROM scm_trade_doc_item di JOIN scm_trade_doc d ON d.id = di.doc_id
+      WHERE d.kind = 'PURCHASE_IN' OR (d.kind = 'PURCHASE_RETURN' AND d.replenish = 1)
+      GROUP BY di.order_item_id) x ON x.order_item_id = i.id
+WHERE x.adjusted = 1
+  AND ABS(x.received - (i.done_amount - i.close_adjust + i.receipt_adjust)) > 0.01 * x.line_count / LEAST(x.min_rate, 1)
+ORDER BY o.tenant_id, o.order_no, i.id;
 
--- 重复的回款流水号
-SELECT tenant_id, bank_ref, COUNT(*) FROM ecom_payout WHERE TRIM(bank_ref) <> '' GROUP BY tenant_id, bank_ref HAVING COUNT(*) > 1;
+-- 2. 重复的回款流水号（忽略首尾空格）；occupied = 1 的一条占用该流水号，其余需核对后删除或撤销
+SELECT p.tenant_id, r.ref, p.id AS payout_id, p.store_id, p.payout_date, p.amount, p.pay_currency, p.status,
+       CASE WHEN p.ref_key IS NULL THEN 0 ELSE 1 END AS occupied
+FROM ecom_payout p
+JOIN (SELECT tenant_id, TRIM(bank_ref) AS ref FROM ecom_payout WHERE TRIM(bank_ref) <> ''
+      GROUP BY tenant_id, TRIM(bank_ref) HAVING COUNT(*) > 1) r ON r.tenant_id = p.tenant_id AND r.ref = TRIM(p.bank_ref)
+ORDER BY p.tenant_id, r.ref, p.id;
 
--- 同一期间的多张调汇凭证
-SELECT tenant_id, source_no, COUNT(*) FROM fin_voucher
-WHERE source_type = 'FX' AND source_no REGEXP '^FX-[0-9]{6}(-R)?$' GROUP BY tenant_id, source_no HAVING COUNT(*) > 1;
+-- 3. 同一期间的多张调汇凭证（不含电商回款的差额凭证）；registered = 1 的为已登记的一对，其余需核对后逐张删除
+SELECT v.tenant_id, v.source_no, v.id AS voucher_id, v.voucher_no, v.voucher_date, v.summary, v.status,
+       CASE WHEN EXISTS (SELECT 1 FROM fin_fx_revaluation r WHERE r.tenant_id = v.tenant_id AND v.id IN (r.voucher_id, r.reverse_voucher_id))
+            THEN 1 ELSE 0 END AS registered
+FROM fin_voucher v
+JOIN (SELECT f.tenant_id, f.source_no FROM fin_voucher f
+      WHERE f.source_type = 'FX' AND f.source_no REGEXP '^FX-[0-9]{6}(-R)?$'
+        AND NOT EXISTS (SELECT 1 FROM ecom_payout p WHERE p.voucher_id = f.id)
+      GROUP BY f.tenant_id, f.source_no HAVING COUNT(*) > 1) g ON g.tenant_id = v.tenant_id AND g.source_no = v.source_no
+WHERE v.source_type = 'FX' AND NOT EXISTS (SELECT 1 FROM ecom_payout p WHERE p.voucher_id = v.id)
+ORDER BY v.tenant_id, v.source_no, v.id;
 ```
 
 ### 升级时自动清理的数据
